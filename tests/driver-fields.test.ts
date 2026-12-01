@@ -89,3 +89,24 @@ test('an NRIC already on a driver is found whatever the dashes or spaces, delist
   assert.equal(driverWithNric(drivers, '900101-01-9999'), undefined);
   assert.equal(driverWithNric(drivers, ''), undefined);
 });
+
+test('who services the car (Company or Lessee) is saved only when set or being cleared, and only a known value is read back', async () => {
+  const { toDriverRow, fromDriverRow } = await import('../utils.ts');
+  const base = { id: 'd1', nric: '900101-00-0001', name: 'Fixture Driver', carPlate: 'XAA1001', contractStartDate: '2026-10-10', rentalCycle: 'WEEKLY' as const,
+    contractDuration: 52, rentalRate: 300, totalAmountPaid: 0, paymentHistory: [] };
+  assert.equal('service_by' in toDriverRow(base), false);
+  assert.equal(toDriverRow({ ...base, serviceBy: 'LESSEE' }).service_by, 'LESSEE');
+  assert.equal(toDriverRow({ ...base, serviceBy: '' }).service_by, null);
+  const row = { id: 'd1', nric: 'x', name: 'n', car_plate: 'XAA1001', contract_start_date: '2026-10-10', contract_duration_weeks: 52, rental_rate: 300 };
+  assert.equal(fromDriverRow({ ...row, service_by: 'LESSOR' }).serviceBy, 'LESSOR');
+  assert.equal(fromDriverRow({ ...row, service_by: 'LESSEE' }).serviceBy, 'LESSEE');
+  assert.equal(fromDriverRow({ ...row, service_by: 'SOMETHING' }).serviceBy, undefined);
+  assert.equal(fromDriverRow({ ...row, service_by: null }).serviceBy, undefined);
+});
+
+test('service claims: Yes when the Company services the car, No when the Lessee does, Not set otherwise', async () => {
+  const { serviceClaims } = await import('../utils.ts');
+  assert.deepEqual(serviceClaims({ serviceBy: 'LESSOR' }), { allowed: true, label: 'Service claims: Yes' });
+  assert.deepEqual(serviceClaims({ serviceBy: 'LESSEE' }), { allowed: false, label: 'Service claims: No' });
+  assert.deepEqual(serviceClaims({}), { allowed: null, label: 'Service claims: not set' });
+});

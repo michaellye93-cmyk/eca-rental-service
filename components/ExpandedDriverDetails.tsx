@@ -28,7 +28,7 @@ function ProfileHistory({ driver }: { driver: Driver }) {
   const [changes, setChanges] = useState<DriverChange[] | null>(null);
   const [failed, setFailed] = useState(false);
   // Reloaded when the profile itself changes (an edit here), not on every payment
-  const profileKey = `${driver.id}|${driver.name}|${driver.carPlate}|${driver.rentalRate}|${driver.contractStartDate}|${driver.contractEndDate}|${driver.isDelisted}|${(driver.tags || []).join(',')}|${driver.phone}|${driver.whatsappGroup}|${driver.collectionArrangement}|${driver.collectionTone}|${driver.collectionLanguage}|${driver.contactWindow}|${driver.collectionNote}`;
+  const profileKey = `${driver.id}|${driver.name}|${driver.carPlate}|${driver.rentalRate}|${driver.contractStartDate}|${driver.contractEndDate}|${driver.isDelisted}|${(driver.tags || []).join(',')}|${driver.phone}|${driver.whatsappGroup}|${driver.collectionArrangement}|${driver.collectionTone}|${driver.collectionLanguage}|${driver.contactWindow}|${driver.collectionNote}|${driver.serviceBy}`;
   useEffect(() => {
     let live = true;
     setFailed(false);
