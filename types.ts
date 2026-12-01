@@ -42,6 +42,9 @@ export interface Driver {
   /** Who to call when the driver can't be reached, and their phone; printed on the agreement. */
   emergencyContactName?: string;
   emergencyContactPhone?: string;
+  /** Who services and maintains the car: the Company (service claims allowed) or the Lessee (no service claims). Typed
+   * only in Add / Edit Driver; the agreement reads it. An empty text means "being cleared" when saving. */
+  serviceBy?: 'LESSOR' | 'LESSEE' | '';
   carPlate: string;
   contractStartDate: string; // YYYY-MM-DD
   contractEndDate?: string; // YYYY-MM-DD (New)

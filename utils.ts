@@ -581,6 +581,7 @@ export interface DriverRow {
   collection_language?: string | null;
   contact_window?: string | null;
   collection_note?: string | null;
+  service_by?: string | null;
 }
 
 /** The profile and contract columns written when a driver is created or edited. */
@@ -607,6 +608,7 @@ export const toDriverRow = (driver: Driver) => ({
   ...(driver.collectionLanguage !== undefined ? { collection_language: driver.collectionLanguage.trim() || null } : {}),
   ...(driver.contactWindow !== undefined ? { contact_window: driver.contactWindow.trim() || null } : {}),
   ...(driver.collectionNote !== undefined ? { collection_note: driver.collectionNote.trim() || null } : {}),
+  ...(driver.serviceBy !== undefined ? { service_by: driver.serviceBy || null } : {}),
 });
 
 /** A drivers row as the app's driver profile; payments and totals are attached by the caller. */
@@ -635,7 +637,15 @@ export const fromDriverRow = (row: DriverRow): Omit<Driver, 'totalAmountPaid' | 
   ...(row.collection_language ? { collectionLanguage: row.collection_language } : {}),
   ...(row.contact_window ? { contactWindow: row.contact_window } : {}),
   ...(row.collection_note ? { collectionNote: row.collection_note } : {}),
+  ...(row.service_by === 'LESSOR' || row.service_by === 'LESSEE' ? { serviceBy: row.service_by } : {}),
 });
+
+/** Whether the driver may make service claims: yes when the Company services the car, no when the Lessee does, null when
+ * the driver profile does not say yet. */
+export const serviceClaims = (driver: Pick<Driver, 'serviceBy'>): { allowed: boolean | null; label: string } =>
+  driver.serviceBy === 'LESSOR' ? { allowed: true, label: 'Service claims: Yes' }
+    : driver.serviceBy === 'LESSEE' ? { allowed: false, label: 'Service claims: No' }
+    : { allowed: null, label: 'Service claims: not set' };
 
 /**
  * A Malaysian phone number as stored for WhatsApp: 60 followed by 8 to 11 digits. Accepts 012-345 6789, +60 12-345 6789,

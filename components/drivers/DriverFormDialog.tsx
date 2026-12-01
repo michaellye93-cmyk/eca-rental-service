@@ -34,6 +34,8 @@ const newDriverForm = () => ({
   collectionLanguage: '',
   contactWindow: '',
   collectionNote: '',
+  // Who services the car: the Company (service claims allowed) or the Lessee (no claims); the agreement reads it
+  serviceBy: '' as 'LESSOR' | 'LESSEE' | '',
   // Money received at signing: entered only in this form (the Deposits panel records refunds and forfeits later)
   upfrontDeposit: '',
   upfrontDownpayment: '',
@@ -66,6 +68,7 @@ const editDriverForm = (driver: Driver): DriverForm => ({
   collectionLanguage: driver.collectionLanguage || '',
   contactWindow: driver.contactWindow || '',
   collectionNote: driver.collectionNote || '',
+  serviceBy: driver.serviceBy || '',
   upfrontDeposit: '',
   upfrontDownpayment: '',
   upfrontDate: '',
@@ -174,6 +177,7 @@ export default function DriverFormDialog({ driver, drivers, onCreateDriver, onUp
       collectionLanguage: keepOrClear(formData.collectionLanguage, original?.collectionLanguage),
       contactWindow: keepOrClear(formData.contactWindow, original?.contactWindow),
       collectionNote: keepOrClear(formData.collectionNote, original?.collectionNote),
+      serviceBy: (keepOrClear(formData.serviceBy, original?.serviceBy) as 'LESSOR' | 'LESSEE' | '' | undefined),
     };
 
     savingRef.current = true;
@@ -292,6 +296,15 @@ export default function DriverFormDialog({ driver, drivers, onCreateDriver, onUp
             <label htmlFor="driver-rate" className="block text-sm font-bold text-gray-700 mb-1">Rent per {formData.rentalCycle === 'MONTHLY' ? 'month' : 'week'} (RM)</label>
             <input id="driver-rate" required type="number" className="w-full border border-gray-300 rounded p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" value={formData.rentalRate} onChange={e => setFormData({...formData, rentalRate: Number(e.target.value)})} min="0" step="0.01" />
           </div>
+        </div>
+        <div>
+          <label htmlFor="driver-service-by" className="block text-sm font-bold text-gray-700 mb-1">Service &amp; maintenance by</label>
+          <select id="driver-service-by" aria-describedby="driver-service-by-note" className="w-full border border-gray-300 rounded p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" value={formData.serviceBy} onChange={e => setFormData({...formData, serviceBy: e.target.value as 'LESSOR' | 'LESSEE' | ''})}>
+            <option value="">Not set</option>
+            <option value="LESSOR">Company (service claims: Yes)</option>
+            <option value="LESSEE">Lessee (service claims: No)</option>
+          </select>
+          <p id="driver-service-by-note" className="text-xs text-gray-500 mt-1">Printed on the agreement. Lessee means the driver services the car, so no service claims are recorded.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>

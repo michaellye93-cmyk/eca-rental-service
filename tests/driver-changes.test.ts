@@ -46,3 +46,8 @@ test('collection arrangement edits read with plain labels', () => {
   assert.match(line, /collection tone SOFT → FIRM/);
   assert.match(line, /contact window — → weekday mornings/);
 });
+
+test('a change to who services the car reads as Company or Lessee', () => {
+  const [line] = driverChangeLines([change({ fields: ['service_by'], before: { service_by: null }, after: { service_by: 'LESSEE' } })]);
+  assert.match(line, /service & maintenance by — → Lessee/);
+});

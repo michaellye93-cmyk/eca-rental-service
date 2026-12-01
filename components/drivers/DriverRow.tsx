@@ -131,6 +131,9 @@ export default function DriverRow({
                 {driver.collectionArrangement && (
                   <span title={collectionSummary(driver) ?? undefined} className="max-w-[16rem] truncate font-semibold px-1.5 py-0.5 rounded border bg-teal-50 text-teal-900 border-teal-200">{driver.collectionArrangement}</span>
                 )}
+                {driver.serviceBy === 'LESSEE' && (
+                  <span title="The driver services the car (Service & maintenance by: Lessee). Don't record service claims." className="font-bold px-1.5 py-0.5 rounded border bg-slate-100 text-slate-700 border-slate-300">No service claims</span>
+                )}
                 {chips?.promise && (
                   <span className={`font-bold px-1.5 py-0.5 rounded border ${chips!.promise!.missed ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-blue-50 text-blue-800 border-blue-200'}`}>{chips!.promise!.text}</span>
                 )}

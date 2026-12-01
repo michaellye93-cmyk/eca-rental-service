@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CalendarCheck, DollarSign, History } from 'lucide-react';
 import type { Driver, PaymentTransaction } from '../../types';
-import { formatCurrency, formatDate, generateDriverInvoices, kualaLumpurNow, kualaLumpurToday } from '../../utils';
+import { formatCurrency, formatDate, generateDriverInvoices, kualaLumpurNow, kualaLumpurToday, serviceClaims } from '../../utils';
 import Dialog from '../Dialog';
 import { InvoiceRow, PaymentAmount, PaymentMethodBadge } from '../RentDisplay';
 import { BankBadge, PaymentNoteLines, ReceivedIntoBadge, useBankStatus, usePaymentAccounts, usePaymentLog } from '../PaymentNotes';
@@ -178,6 +178,7 @@ export default function PaymentDialog({ driver, drivers, serviceClaim, onService
                   <input id="payment-claim" type="number" value={serviceClaimAmount} onChange={(e) => setServiceClaimAmount(e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm mt-1" />
                 </div>
               </div>
+              <ServiceClaimNote driver={driver} claim={serviceClaimAmount} />
 
               <div>
                 <label htmlFor="payment-date" className="text-xs font-bold text-gray-500 uppercase">Payment Date</label>
@@ -355,5 +356,23 @@ function AccountOptions({ accounts }: { accounts: PaymentAccount[] }) {
         );
       })}
     </>
+  );
+}
+
+/** Under the Claim box: whether this driver may make service claims (Driver profile → Service & maintenance by), and a
+ * warning when a claim is typed for a driver who services the car themselves. */
+function ServiceClaimNote({ driver, claim }: { driver: Driver; claim: string }) {
+  const { allowed, label } = serviceClaims(driver);
+  if (allowed === false && (parseFloat(claim) || 0) > 0) {
+    return (
+      <p role="alert" className="text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded p-2 -mt-2">
+        {label}. This driver services the car themselves (Lessee), so this claim should not be recorded. Ask Michael first.
+      </p>
+    );
+  }
+  return (
+    <p className={`text-xs -mt-2 ${allowed === false ? 'font-bold text-slate-700' : 'text-gray-500'}`}>
+      {label}{allowed === null ? ' (set it in Edit Driver → Service & maintenance by)' : ''}
+    </p>
   );
 }

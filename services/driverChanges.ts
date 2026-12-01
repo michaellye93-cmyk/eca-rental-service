@@ -35,6 +35,7 @@ const FIELDS: Record<string, { label: string; show: (value: unknown) => string }
   collection_language: { label: 'collection language', show: text },
   contact_window: { label: 'contact window', show: text },
   collection_note: { label: 'collection note', show: text },
+  service_by: { label: 'service & maintenance by', show: value => (value === 'LESSOR' ? 'Company' : value === 'LESSEE' ? 'Lessee' : text(value)) },
   car_plate: { label: 'plate', show: text },
   category: { label: 'category', show: text },
   rental_cycle: { label: 'cycle', show: text },
