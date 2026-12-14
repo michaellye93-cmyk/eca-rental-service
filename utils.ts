@@ -488,6 +488,52 @@ export const rentDueAndPaid = (drivers: Driver[], from: Date, to: Date, referenc
   return { due, paid };
 };
 
+/** The underpaying benchmark: a driver who paid less than this share of the rent due over the last 2 months. */
+export const UNDERPAID_BELOW_PERCENT = 90;
+
+export interface TwoMonthPay {
+  /** First and last day of the window (YYYY-MM-DD): the 2 months up to yesterday. */
+  from: string;
+  to: string;
+  /** Rent that fell due in the window at the contract rate. */
+  due: number;
+  /** Cash and service claims received in the window, whatever rent they settled. */
+  paid: number;
+  /** Paid as a whole percent of due; null when no rent fell due. */
+  percent: number | null;
+  /** Paid below UNDERPAID_BELOW_PERCENT of due while some rent is still owed. */
+  underpaid: boolean;
+}
+
+/**
+ * Rent due against money actually received over the last 2 months, whatever the old balance: Michael's underpaying
+ * benchmark (RM1,800 a month due, RM1,400 a month paid = 78%). The window ends yesterday, so today's transfers do not
+ * count yet; due days come from the shared rent schedule. A driver who owes nothing (paid ahead) is never underpaid.
+ */
+export const twoMonthPay = (driver: Driver, referenceDate: Date = kualaLumpurNow()): TwoMonthPay => {
+  const dayStart = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+  const to = new Date(dayStart);
+  to.setDate(to.getDate() - 1);
+  const from = new Date(dayStart.getFullYear(), dayStart.getMonth() - 2, dayStart.getDate());
+  if (from.getDate() !== dayStart.getDate()) from.setDate(0);
+  const toEnd = endOfDay(to);
+  const due = generateDriverInvoices(driver, referenceDate, to)
+    .filter(invoice => { const date = parseDate(invoice.dueDate); return date >= from && date <= toEnd; })
+    .reduce((sum, invoice) => sum + invoice.amount, 0);
+  const paid = (driver.paymentHistory || [])
+    .filter(payment => { const date = parseDate(payment.date); return date >= from && date <= toEnd; })
+    .reduce((sum, payment) => sum + payment.amount + (payment.serviceClaim || 0), 0);
+  const owing = overdueRent(driver, referenceDate) > 0.01;
+  return {
+    from: isoDay(from),
+    to: isoDay(to),
+    due: Math.round(due * 100) / 100,
+    paid: Math.round(paid * 100) / 100,
+    percent: due > 0 ? Math.round((paid / due) * 100) : null,
+    underpaid: due > 0 && owing && paid < (due * UNDERPAID_BELOW_PERCENT) / 100 - 0.005,
+  };
+};
+
 /** Recorded contract length implied by the start and end dates (months approximated as 30 days). */
 export const contractCyclesBetween = (startDate: string, endDate: string, cycle: Driver['rentalCycle']): number | null => {
   const start = new Date(startDate + 'T00:00:00');

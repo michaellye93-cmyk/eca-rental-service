@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Driver, PaymentTransaction } from '../types.ts';
-import { buildLateAlerts, generateDriverInvoices, mondayToSunday, rentDueAndPaid } from '../utils.ts';
+import { buildLateAlerts, generateDriverInvoices, mondayToSunday, rentDueAndPaid, twoMonthPay } from '../utils.ts';
 import {
   balanceTrend, buildCollectionsData, catchUpStatus, collectionSummary, collectionsHygiene, collectionsJson, contactsForDriver, lastAskAt, latestContact, promiseStatus,
   runSlotAt, segmentHistory, statementMoney, whatsappStatement, CONTACT_SUMMARY_COLUMNS, reloadDue, type CatchUpPlan, type CollectionContact,
@@ -211,7 +211,15 @@ test('the summary matches the dashboard: risk counts, total outstanding, this we
     active_drivers: 2, good: 0, mid: 2, bad: 0, total_outstanding: 1650,
     week: { from: '2026-09-28', to: '2026-10-04', target: week.due, settled: week.paid, percent: 0, cash_received: 0 },
     late_alerts: buildLateAlerts([ALPHA, BRAVO], TODAY).length, not_improving: 1,
+    underpaid_2_months: {
+      below_percent: 90,
+      count: data.drivers.filter(driver => twoMonthPay([ALPHA, BRAVO].find(d => d.id === driver.id)!, NOW).underpaid).length,
+      plates: data.summary.underpaid_2_months.plates,
+    },
   });
+  // Each driver carries the same 2-month figures as twoMonthPay
+  for (const driver of data.drivers) assert.deepEqual(driver.two_months, twoMonthPay([ALPHA, BRAVO].find(d => d.id === driver.id)!, NOW));
+  assert.deepEqual(data.summary.underpaid_2_months.plates, data.drivers.filter(d => d.two_months.underpaid).sort((a, b) => (a.two_months.percent ?? 100) - (b.two_months.percent ?? 100)).map(d => d.plate));
   assert.equal(week.due, 1950);
   assert.equal(data.today, '2026-09-29');
   // A table that is not installed yet is reported instead of silently empty

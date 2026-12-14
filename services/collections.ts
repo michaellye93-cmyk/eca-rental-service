@@ -2,7 +2,7 @@ import type { Driver, Invoice } from '../types.ts';
 import {
   badThresholdCycles, buildLateAlerts, calculateDriverMetrics, cashAtRiskOrder, categoryLabel, dayTagCheck, displayPlate, generateDriverInvoices,
   isSewaBiasa, mondayToSunday, normalizePlate, outstandingDaysAgo, overdueRent, parseDate,
-  rentDayTag, rentDueAndPaid, shortName,
+  rentDayTag, rentDueAndPaid, shortName, twoMonthPay, UNDERPAID_BELOW_PERCENT,
 } from '../utils.ts';
 import { whoLabel } from './paymentLog.ts';
 import { cashOf } from './moneyDefinitions.ts';
@@ -361,6 +361,8 @@ export interface CollectionsDriver {
   collection: { arrangement: string | null; tone: string | null; language: string | null; contact_window: string | null; note: string | null };
   rent: { cycle: Driver['rentalCycle']; amount: number; due_day: string | null; next_due_date: string | null; oldest_unpaid_due_date: string | null };
   status: { risk: string; outstanding: number; cycles_owed: number; last_payment_date: string | null; late_days: number | null; balance_change_7d: number; balance_change_28d: number; trend: Trend };
+  /** Rent due vs money received over the last 2 months (twoMonthPay); underpaid = paid below the benchmark. */
+  two_months: { from: string; to: string; due: number; paid: number; percent: number | null; underpaid: boolean };
   last_cycles: { due: string; amount: number; status: Invoice['status']; paid: number }[];
   payments_60d: { date: string; amount: number; claim: number; method: string; reference: string | null }[];
   promise: { amount: number; date: string; note: string | null; logged_on: string; logged_by: string; status: PromiseState; paid_so_far: number } | null;
@@ -383,6 +385,8 @@ export interface CollectionsData {
     active_drivers: number; good: number; mid: number; bad: number; total_outstanding: number;
     week: { from: string; to: string; target: number; settled: number; percent: number; cash_received: number };
     late_alerts: number; not_improving: number;
+    /** Active drivers who paid below the benchmark of the rent due over the last 2 months. */
+    underpaid_2_months: { below_percent: number; count: number; plates: string[] };
   };
   warnings: string[];
   drivers: CollectionsDriver[];
@@ -459,6 +463,7 @@ export function buildCollectionsData(input: CollectionsInput): CollectionsData {
         balance_change_28d: trend.change28,
         trend: trend.trend,
       },
+      two_months: twoMonthPay(driver, now),
       last_cycles: [...dueSoFar.slice(-7), ...(nextCycle ? [nextCycle] : [])]
         .map(invoice => ({ due: invoice.dueDate, amount: invoice.amount, status: invoice.status, paid: round2(invoice.amountPaid) })),
       payments_60d: (driver.paymentHistory || [])
@@ -504,6 +509,12 @@ export function buildCollectionsData(input: CollectionsInput): CollectionsData {
       },
       late_alerts: buildLateAlerts(active, todayDate).length,
       not_improving: drivers.filter(driver => driver.status.trend === 'NOT_IMPROVING').length,
+      underpaid_2_months: {
+        below_percent: UNDERPAID_BELOW_PERCENT,
+        count: drivers.filter(driver => driver.two_months.underpaid).length,
+        plates: [...drivers].filter(driver => driver.two_months.underpaid)
+          .sort((a, b) => (a.two_months.percent ?? 100) - (b.two_months.percent ?? 100)).map(driver => driver.plate),
+      },
     },
     warnings,
     drivers,

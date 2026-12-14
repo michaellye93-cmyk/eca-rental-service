@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { Driver, DriverStatus } from '../types';
-import { buildLateAlerts, overdueRent, formatCurrency, kualaLumpurNow, kualaLumpurToday, mondayToSunday, normalizePlate, parseDate, plateMatches, rentDueAndPaid } from '../utils';
+import { buildLateAlerts, overdueRent, formatCurrency, kualaLumpurNow, kualaLumpurToday, mondayToSunday, normalizePlate, parseDate, plateMatches, rentDueAndPaid, twoMonthPay } from '../utils';
 const FinanceView = React.lazy(() => import('./finance/FinanceView'));
 const FleetView = React.lazy(() => import('./fleet/FleetView'));
 const AgreementsView = React.lazy(() => import('./agreements/AgreementsView'));
@@ -32,6 +32,7 @@ import { ConfirmDialog } from './Dialog';
 import PaymentDialog from './drivers/PaymentDialog';
 import DriverFormDialog from './drivers/DriverFormDialog';
 import FleetOverviewCards from './drivers/FleetOverviewCards';
+import UnderpaidCard from './drivers/UnderpaidCard';
 import DriverListControls from './drivers/DriverListControls';
 import ContactDetailsTable, { type DetailsSort } from './drivers/ContactDetailsTable';
 import DriverRow, { type CollectionChips } from './drivers/DriverRow';
@@ -317,6 +318,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const monthTotals = useMemo(() => rentDueAndPaid(drivers, startOfMonth, endOfMonth, todayNormalized), [drivers, startOfMonth, endOfMonth, todayNormalized]);
   // Late alerts: weekly drivers 8+ days without a payment, monthly drivers 8+ days past an unpaid due date
   const lateAlerts = useMemo(() => buildLateAlerts(driverData, todayNormalized), [driverData, todayNormalized]);
+  // Underpaying: paid below the benchmark of the rent due over the last 2 months (see twoMonthPay), lowest share first
+  const underpaid = useMemo(() => driverData
+    .filter(driver => !driver.isDelisted)
+    .map(driver => ({ id: driver.id, name: driver.name, carPlate: driver.carPlate, pay: twoMonthPay(driver, todayNormalized) }))
+    .filter(({ pay }) => pay.underpaid)
+    .sort((a, b) => (a.pay.percent ?? 100) - (b.pay.percent ?? 100)), [driverData, todayNormalized]);
   const lateAlertsOwed = lateAlerts.reduce((sum, { driver }) => sum + driver.activeBalance.baseValue, 0);
 
   // --- Cash position (admins): finance_cash_outlook plus the driver ledger ---
@@ -606,6 +613,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               lateAlertsOwed={lateAlertsOwed}
               onShowDriver={showDriverRow}
             />
+            <UnderpaidCard drivers={underpaid} onShowDriver={showDriverRow} />
 
             {/* Driver list */}
             <section ref={driversSectionRef} aria-labelledby="drivers-heading" className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-clip print:shadow-none print:border-none">
