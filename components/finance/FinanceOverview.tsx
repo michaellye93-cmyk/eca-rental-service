@@ -144,7 +144,7 @@ export default function Overview({
                 {line("Monthly vehicle cost", -direct.monthly_vehicle, "is-indent")}
                 {line("Service & maintenance", -direct.service_maintenance, "is-indent")}
                 {line("Insurance", -direct.insurance, "is-indent")}
-                {line("Other (vehicle costs, commission)", -direct.other, "is-indent")}
+                {line("Other (GPS renewal, Roadtax, Repairs, Commission)", -direct.other, "is-indent")}
                 {line("Total direct costs", -direct.total, "is-subtotal")}
                 <tr className="is-subtotal"><td>Contribution <small>({pct(target.contribution_margin)})</small></td><td>{money(totals.contribution)}</td></tr>
                 {line("Operation Fix Cost", -report.corporate_opex)}
