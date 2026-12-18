@@ -34,6 +34,7 @@ const vehicleCategories = [
   "Towing",
   "Restoration",
   "GPS Renewal",
+  "General Service",
   "Other Vehicle Cost",
 ];
 const corporateCategories = [
