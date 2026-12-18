@@ -18,7 +18,7 @@ async function setup() {
     '20260915132423_finance_shared_recurring_opex.sql',
     '20260920070959_finance_editable_safe_imports.sql',
     '20261012120000_finance_gps_renewal_category.sql',
-    '20261218090000_finance_general_service_category.sql',
+    '20261218090000_finance_service_maintenance_vehicle_cost.sql',
   ]) await migrate(db, file);
   await db.exec(`reset role;
     insert into finance_private.vehicles(plate_key,display_plate,business_unit,ownership_type,status)
@@ -35,12 +35,12 @@ const expense = (category: string) => JSON.stringify({
   payment_source: 'Vehicle Direct Cost', frequency: 'ONE_OFF', supplier: 'Vendor', amount: 10,
 });
 
-test('Other Vehicle Costs accept General Service and still reject unknown categories', async () => {
+test('Other Vehicle Costs accept Service & Maintenance and still reject unknown categories', async () => {
   const db = await setup();
   try {
     let input = await read(db);
-    input = await call(db, 'finance_mutate_record', ['expense', 'ADD', expense('General Service'), month, input.month.revision, 'General service']);
-    assert.deepEqual(input.expenses.map((row: any) => row.category), ['General Service']);
+    input = await call(db, 'finance_mutate_record', ['expense', 'ADD', expense('Service & Maintenance'), month, input.month.revision, 'Service and maintenance']);
+    assert.deepEqual(input.expenses.map((row: any) => row.category), ['Service & Maintenance']);
     await assert.rejects(call(db, 'finance_mutate_record', ['expense', 'ADD', expense('Made Up'), month, input.month.revision, 'Unknown']));
   } finally {
     await db.close();
